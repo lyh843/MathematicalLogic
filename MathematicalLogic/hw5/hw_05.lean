@@ -185,23 +185,17 @@ theorem nand_self_complete :
   is_self_complete (λ α β => nand α β) := by
   unfold is_self_complete represents_and represents_not represents_or
   constructor
-  use nand p p
-  repeat constructor
-  intro env
-  tauto
+  · use nand p p
+    simp [eval]
+    tauto
   constructor
-  use nand (nand p q) (nand p q)
-  constructor
-  repeat constructor
-  intro env
-  simp [eval]
-  use nand (nand p p) (nand q q)
-  constructor
-  repeat constructor
-  intro env
-  simp [eval]
-
-
+  · use nand (nand p q) (nand p q)
+    simp [eval]
+    repeat constructor
+  · use nand (nand p p) (nand q q)
+    simp [eval]
+    repeat constructor
+    tauto
 
 theorem nor_self_complete :
   is_self_complete (λ α β => nor α β) := by
