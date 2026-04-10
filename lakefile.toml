@@ -1,0 +1,11 @@
+name = "MathematicalLogic"
+version = "0.1.0"
+defaultTargets = ["MathematicalLogic"]
+
+[[lean_lib]]
+name = "MathematicalLogic"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "master"
