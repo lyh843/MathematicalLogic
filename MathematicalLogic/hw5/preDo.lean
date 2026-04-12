@@ -148,13 +148,41 @@ def eval (env : String → Prop) : WFF → Prop
   | nor φ ψ     => ¬ (eval env φ ∨ eval env ψ)
 
 -- 定义自身完备性：一个二元运算 f 是自身完备的，当且仅当它可以仅用 f 构造公式表示 ¬、∧、∨
+inductive generate_by (f: WFF → WFF → WFF) : WFF → Prop
+| atm (s : String) : generate_by f (p_atm s)
+| op (φ ψ : WFF) : generate_by f φ → generate_by f ψ → generate_by f (f φ ψ)
+
+def represent_not (f : WFF → WFF → WFF) : Prop :=
+  ∀ s : WFF, ∃ op : WFF, generate_by f op ∧ ∀ env, (eval env op) ↔ ¬ eval env s
+
+def represent_and (f : WFF → WFF → WFF) : Prop :=
+  ∀ p : WFF, ∀ q : WFF, ∃ op : WFF, generate_by f op ∧
+  ∀ env, (eval env op) ↔ ((eval env p) ∧ (eval env q))
+
+def represent_or (f : WFF → WFF → WFF) : Prop :=
+  ∀ p : WFF, ∀ q : WFF, ∃ op : WFF, generate_by f op ∧
+  ∀ env, (eval env op) ↔ ((eval env p) ∨ (eval env q))
+
 def is_self_complete (f : WFF → WFF → WFF) : Prop :=
-  sorry
+  represent_not f ∧ represent_and f ∧ represent_or f
+
+def p : WFF := p_atm "p"
+def q : WFF := p_atm "q"
 
 -- 证明：| (NAND) 和 ↓ (NOR) 都是自身完备的
 theorem nand_self_complete :
   is_self_complete (λ α β => nand α β) := by
-  sorry
+  unfold is_self_complete represent_not represent_and represent_or
+  constructor
+  · intro s
+    use nand s s
+    simp [eval]
+    repeat constructor
+
+
+
+
+
 
 theorem nor_self_complete :
   is_self_complete (λ α β => nor α β) := by
