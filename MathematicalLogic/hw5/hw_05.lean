@@ -91,7 +91,6 @@ def dual : WFF → WFF
   | p_and φ ψ   => p_or (dual φ) (dual ψ)
   | p_or φ ψ    => p_and (dual φ) (dual ψ)
   | p_imp φ ψ   => p_and (p_not (dual φ)) (dual ψ)
-  -- φ ↔ ψ => ((¬ φ) ∨ ψ ) ∧ ((¬ ψ) ∨ φ)
   | p_iff φ ψ   => p_iff (p_not (dual φ)) (dual ψ)
 
 -- 定义 WFF 的真值函数 eval
