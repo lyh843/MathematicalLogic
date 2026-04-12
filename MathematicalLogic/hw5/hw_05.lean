@@ -198,7 +198,19 @@ theorem nand_self_complete :
 
 theorem nor_self_complete :
   is_self_complete (λ α β => nor α β) := by
-  sorry
+  unfold is_self_complete represents_and represents_not represents_or
+  constructor
+  · use nor p p
+    simp [eval]
+    tauto
+  constructor
+  · use nor (nor p p) (nor q q)
+    simp [eval]
+    repeat constructor
+  · use nor (nor p q) (nor p q)
+    simp [eval]
+    repeat constructor
+    tauto
 
 end Exercise3
 
@@ -218,9 +230,41 @@ open WFF
 def eval (env : String → Prop) : WFF → Prop
   | p_atm p       => env p
   | p_not φ       => ¬ eval env φ
-  | maj φ ψ θ     => sorry
+  | maj φ ψ θ     => (eval env φ ∧ eval env ψ) ∨ (eval env ψ ∧ eval env θ) ∨ (eval env φ ∧ eval env θ)
 
 -- 证明：{¬, #} 不完备，即：存在一个WFF α，无法仅用 ¬ 和 # 构造出与 α 等价的 WFF
-theorem neg_maj_not_complete : Prop := by - 你需要补充完整命题
-  sorry
+def dual_env (env : String → Prop) : String → Prop := λ p => ¬ env p
+
+/-- 核心引理：所有由 {¬, maj} 构成的公式都是自对偶的。
+    利用 tauto! 自动处理多数运算的逻辑变换。 -/
+lemma eval_self_dual (φ : WFF) (env : String → Prop) :
+  eval (dual_env env) φ ↔ ¬ eval env φ := by
+  induction φ with
+  | p_atm p => simp [eval, dual_env]
+  | p_not φ ih => simp [eval, ih]
+  | maj φ ψ θ ih1 ih2 ih3 =>
+    simp only [eval, ih1, ih2, ih3]
+    tauto
+
+/-- 证明不完备性：
+    我们证明“恒真函数” (λ _ => True) 无法由 {¬, maj} 构造。 -/
+theorem neg_maj_not_complete :
+  ∃ (target : (String → Prop) → Prop), ¬ ∃ β : WFF, ∀ env, eval env β ↔ target env := by
+  -- 选择恒真函数作为目标（它不是自对偶的）
+  use (fun _ => True)
+  intro ⟨β, h_equiv⟩
+
+  -- 取一个特定的环境，例如所有原子命题都为假的环境
+  let env_false : String → Prop := λ _ => False
+
+  -- 根据假设，β 应该在任何环境下都为 True
+  have h_true_env : eval env_false β := (h_equiv env_false).mpr ⟨⟩
+  have h_true_dual : eval (dual_env env_false) β := (h_equiv (dual_env env_false)).mpr ⟨⟩
+
+  -- 利用自对偶性引理推导出矛盾
+  have h_dual := eval_self_dual β env_false
+
+  -- 将 h_true_env 和 h_true_dual 代入 h_dual
+  simp [h_true_env, h_true_dual] at h_dual
+
 end Exercise4
