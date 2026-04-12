@@ -153,7 +153,7 @@ inductive generate_by (f: WFF → WFF → WFF) : WFF → Prop
 | op (φ ψ : WFF) : generate_by f φ → generate_by f ψ → generate_by f (f φ ψ)
 
 def represent_not (f : WFF → WFF → WFF) : Prop :=
-  ∀ s : WFF, ∃ op : WFF, generate_by f op ∧ ∀ env, (eval env op) ↔ ¬ eval env s
+  ∀ s : String, ∃ op : WFF, generate_by f op ∧ ∀ env, (eval env op) ↔ ¬ eval env (p_atm s)
 
 def represent_and (f : WFF → WFF → WFF) : Prop :=
   ∀ p : WFF, ∀ q : WFF, ∃ op : WFF, generate_by f op ∧
@@ -175,9 +175,12 @@ theorem nand_self_complete :
   unfold is_self_complete represent_not represent_and represent_or
   constructor
   · intro s
-    use nand s s
+    use nand (p_atm s) (p_atm s)
     simp [eval]
     repeat constructor
+  · intro 
+
+
 
 
 
