@@ -156,18 +156,15 @@ def represent_not (f : WFF → WFF → WFF) : Prop :=
   ∀ s : String, ∃ op : WFF, generate_by f op ∧ ∀ env, (eval env op) ↔ ¬ eval env (p_atm s)
 
 def represent_and (f : WFF → WFF → WFF) : Prop :=
-  ∀ p : WFF, ∀ q : WFF, ∃ op : WFF, generate_by f op ∧
+  ∀ p : WFF, ∀ q : WFF, generate_by f p → generate_by f q → ∃ op : WFF, generate_by f op ∧
   ∀ env, (eval env op) ↔ ((eval env p) ∧ (eval env q))
 
 def represent_or (f : WFF → WFF → WFF) : Prop :=
-  ∀ p : WFF, ∀ q : WFF, ∃ op : WFF, generate_by f op ∧
+  ∀ p : WFF, ∀ q : WFF, generate_by f p → generate_by f q → ∃ op : WFF, generate_by f op ∧
   ∀ env, (eval env op) ↔ ((eval env p) ∨ (eval env q))
 
 def is_self_complete (f : WFF → WFF → WFF) : Prop :=
   represent_not f ∧ represent_and f ∧ represent_or f
-
-def p : WFF := p_atm "p"
-def q : WFF := p_atm "q"
 
 -- 证明：| (NAND) 和 ↓ (NOR) 都是自身完备的
 theorem nand_self_complete :
@@ -178,18 +175,30 @@ theorem nand_self_complete :
     use nand (p_atm s) (p_atm s)
     simp [eval]
     repeat constructor
-  · intro 
-
-
-
-
-
-
-
+  constructor
+  · intro p q hp hq
+    use nand (nand p q) (nand p q)
+    simp [eval]
+    repeat constructor
+    simp [hp]
+    simp [hq]
+    apply generate_by.op
+    simp [hp]
+    simp [hq]
+  · intro p q hp hq
+    use nand (nand p p) (nand q q)
+    simp [eval]
+    repeat constructor
+    simp [hp]
+    simp [hp]
+    apply generate_by.op
+    simp [hq]
+    simp [hq]
+    tauto
 
 theorem nor_self_complete :
   is_self_complete (λ α β => nor α β) := by
-  sorry
+  unfold 
 
 end Exercise3
 
