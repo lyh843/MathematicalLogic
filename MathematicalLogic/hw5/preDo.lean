@@ -198,7 +198,7 @@ theorem nand_self_complete :
 
 theorem nor_self_complete :
   is_self_complete (λ α β => nor α β) := by
-  unfold 
+  unfold
 
 end Exercise3
 
