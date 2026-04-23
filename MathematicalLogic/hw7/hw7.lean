@@ -191,18 +191,46 @@ def peval : OIFormula → ValuationP → Prop
    则任意只含 {∨, →} 的公式在该真值指派下都为真。 -/
 theorem all_true_preserved (φ : OIFormula) :
     ∀ {v : ValuationP}, (∀ n, v n) → peval φ v := by
-  sorry
+  intro v
+  intro h
+  induction φ
+  case var _ =>
+    unfold peval
+    simp [h]
+  case or φ ψ ihφ ihψ =>
+    unfold peval
+    simp [ihφ, ihψ]
+  case imp φ ψ ihφ ihψ =>
+    unfold peval
+    simp [ihφ, ihψ]
+
 
 def allTrue : ValuationP := fun _ => True
 
 /- 证明任意只含 {∨, →} 的公式在全真值指派 allTrue 下都为真。 -/
 theorem eval_allTrue (φ : OIFormula) : peval φ allTrue := by
-  sorry
+  induction φ
+  case var _ =>
+    unfold peval
+    rw [allTrue]
+    simp
+  case or φ ψ ihφ ihψ =>
+    unfold peval
+    simp [ihφ, ihψ]
+  case imp φ ψ ihφ ihψ =>
+    unfold peval
+    simp [ihφ, ihψ]
 
 /- 证明不存在只含 {∨, →} 的公式能够实现 ¬p0 对应的布尔函数；
    从而 {∨, →} 不是功能完全的。 -/
 theorem not_realised_by_or_imp :
     ¬ ∃ φ : OIFormula, ∀ v : ValuationP, peval φ v ↔ ¬ v 0 := by
-  sorry
+  intro h
+  rcases h with ⟨φ, hφ⟩
+  have h1 : peval φ allTrue := eval_allTrue φ
+  have h2 : peval φ allTrue ↔ ¬ allTrue 0 := hφ allTrue
+  have h3 : ¬ allTrue 0 := h2.mp h1
+  unfold allTrue at h3
+  exact h3 True.intro
 
 end hw2
