@@ -86,6 +86,7 @@ theorem EFQ (A B : Prop) : ¬A → A → B := by
   exact h1 h
 
 -- 题目4
+-- 不可证明
 theorem thm2 (α : Prop) : ¬¬α → α := by
   sorry
 
@@ -102,6 +103,7 @@ theorem thm4 (α β : Prop) : (α → β) → ((α → ¬β) → ¬α) := by
 
 
 -- 题目7
+-- 不可证明
 theorem thm5 (α β : Prop) : (¬α → ¬β) → (β → α) := by
   sorry
 
