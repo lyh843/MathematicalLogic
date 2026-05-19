@@ -4,6 +4,11 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic
 
+-- import Mathlib.Data.Set.Finite.Basic
+-- import Mathlib.Data.Fintype.Basic
+-- import Mathlib.Data.Finset.Max
+-- import Mathlib.Order.Interval.Set.Nat
+
 --注释的中的题目为选做题
 /-
 Definition:
@@ -29,15 +34,15 @@ structure DirectedGraph where
 
 -- 请你完成：判断一个有向图是否是Tournament
 def isTournament (G : DirectedGraph) : Prop :=
-  (∃ u : Vertex, u ∈ G.vertices) ∧
-  ()
-
+  (∃ v : Vertex, v ∈ G.vertices) ∧
+  (∀ v ∈ G.vertices, (v, v) ∉ G.edges) ∧
+  (∀ u ∈ G.vertices, ∀ v ∈ G.vertices, (u ≠ v) → ((u, v) ∈ G.edges ∨ (v, u) ∈ G.edges) ∧ ¬ ((u, v) ∈ G.edges ∧ (v, u) ∈ G.edges))
 -- 请你完成：判断一个顶点是否是King
 def isKing (G : DirectedGraph) (v : Vertex) : Prop :=
-  ∀ u ∈ G.vertices, u ≠ v →
-  (v, u) ∈ G.edges ∨ (
-    ∃ w ∈ G.vertices,
-    ((v, w) ∈ G.edges ∧ (w, u) ∈ G.edges)
+  ∀ u ∈ G.vertices, u ≠ v → (
+    (v, u) ∈ G.edges ∨ (
+      ∃ w ∈ G.vertices, (v, w) ∈ G.edges ∧ (w, u) ∈ G.edges
+    )
   )
 
 -- 定义有限Tournament
@@ -64,50 +69,50 @@ noncomputable def inDegree (G : DirectedGraph) (v : Vertex) : Nat :=
 
 -- 1.(a)证明每个有限Tournament中都存在一个King
 -- Hint：考虑证明出度最大的节点是King
-
--- 假设 u是出度最大的节点，但是它不是king。假设 u 一步能到的点的集合为 W，
--- 通过 W 进而能达到的点的结合是 V。如果它不是king节点，那么存在一个点x，
--- u不能两步达到。因此x的出度是 |W| + 1，与u是出度最大的节点矛盾。
-
 theorem king_in_finite_tournament (G : DirectedGraph) (h : isFiniteTournament G) :
   ∃ v : Vertex, isKing G v :=
   by
+    -- 拆分假设
     classical
+    rcases h with ⟨ hFinite, hTournament ⟩
+    rcases hTournament with ⟨ hNoEmpty, hLoop, hPair ⟩
 
-    -- 拆解假设
-    rcases h with ⟨hFinite, hTournament⟩
-    rcases hTournament with ⟨hNoEmpty, hPair, hLoop⟩
-
-    -- 由于是有限的Tournament, 因此下面考虑一个有限的顶点集合
+    -- 定义顶点集合是一个有限的并且非空的
     have : Finite {v : Vertex // v ∈ G.vertices} := hFinite.to_subtype
     have : Nonempty {v : Vertex // v ∈ G.vertices} := by
-      rcases hNoEmpty with ⟨v, hv⟩
+      rcases hNoEmpty with ⟨ v, hv ⟩
       exact ⟨ ⟨ v, hv ⟩ ⟩
 
-    -- 从有限的定点集合中找出最大出度的顶点
-    obtain ⟨u, huMax⟩ :=
-      Finite.exists_max (f := fun v : {v : Vertex // v ∈ G.vertices} => outDegree G v.1 )
+    -- 从顶点集合中取出一个出度最大的点 u，并把问题转换成证 u 是 king 节点。
+    obtain ⟨ u, huMax ⟩ :=
+      Finite.exists_max (f := fun v : {v : Vertex // v ∈ G.vertices} => outDegree G v.1)
     refine ⟨ u.1, ?_ ⟩
+
+    -- 假设一个点 x，x ≠ u
     intro x hx hx_ne
 
+    -- 出邻居是有限的
     have hFiniteOut : ∀ v : Vertex, (outNeighbors G v).Finite := by
       intro v
       apply hFinite.subset
       intro y hy
       exact hy.1
 
-    have hu_ne_x : u.1 ≠ x := hx_ne.symm
+    have hu_ne_x : u.1 ≠ x := by exact hx_ne.symm
 
+    -- 分king节点的两种情况去讨论
     by_cases hux : (u.1, x) ∈ G.edges
     · exact Or.inl hux
+    -- 由于 (u, x)不在，因此一定有 (x, u)这条边
     · have hxu : (x, u.1) ∈ G.edges := by
-        rcases hPair u.1 u.2 x hx hu_ne_x with ⟨hdir, _⟩
-        rcases hdir with hux' | hxu
+        rcases hPair u.1 u.2 x hx hu_ne_x with ⟨ hdir, _ ⟩
+        rcases hdir with hux' | hux
         · exact False.elim (hux hux')
-        · exact hxu
-
+        · exact hux
+    -- 假设存在一个 w，满足 u 是king
       by_cases hx2 : ∃ w ∈ G.vertices, (u.1, w) ∈ G.edges ∧ (w, x) ∈ G.edges
       · exact Or.inr hx2
+    -- 证明 x 的出领居包含 u 和 u 的出领居
       · have hsubset : insert u.1 (outNeighbors G u.1) ⊆ outNeighbors G x := by
           intro y hy
           rcases hy with rfl | hy
@@ -115,29 +120,123 @@ theorem king_in_finite_tournament (G : DirectedGraph) (h : isFiniteTournament G)
           · rcases hy with ⟨ hyv, huy ⟩
             have hy_ne_x : y ≠ x := by
               intro hyx
-              exact hux (hux ▸ buy)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+              exact hux (hyx ▸ huy)
+            rcases hPair y hyv x hx hy_ne_x with ⟨ hdir, _ ⟩
+            have hxy : (x, y) ∈ G.edges := by
+              rcases hdir with hyx | hxy
+              · exfalso
+                exact hx2 ⟨ y, hyv, huy, hyx ⟩
+              · exact hxy
+            exact ⟨ hyv, hxy ⟩
+      -- u 不在 u 的出邻居里面
+        have hu_not_mem : u.1 ∉ outNeighbors G u.1 := by
+            intro huu
+            exact hLoop u.1 u.2 huu.2
+      -- 因此 x 的出度是大于 u 的出度的，这与 u 是最大出度点的前提矛盾。
+        have hbig : outDegree G u.1 + 1 ≤ outDegree G x := by
+          calc
+            outDegree G u.1 + 1 = (insert u.1 (outNeighbors G u.1)).ncard := by
+              symm
+              simpa [outDegree] using
+                (Set.ncard_insert_of_notMem (s := outNeighbors G u.1) hu_not_mem (hFiniteOut u.1))
+            _ ≤ (outNeighbors G x).ncard := Set.ncard_le_ncard hsubset (hFiniteOut x)
+            _ = outDegree G x := rfl
+        have hmax : outDegree G x ≤ outDegree G u.1 := by
+          simpa using huMax ⟨ x, hx ⟩
+        omega
 
 -- 1.(b)证明存在没有King的无限Tournament
+def intEncode : Int → Nat
+  | .ofNat 0 => 0
+  | .ofNat (n + 1) => 2 * n + 1
+  | .negSucc n => 2 * n + 2
+
+def intDecode : Nat → Int
+  | 0 => 0
+  | n + 1 => if n % 2 = 0 then Int.ofNat (n / 2 + 1) else Int.negSucc (n / 2)
+
+lemma intEncode_intDecode (n : Nat) : intEncode (intDecode n) = n := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+      by_cases h : n % 2 = 0
+      · have hn : n = 2 * (n / 2) := by
+          have hdiv := Nat.mod_add_div n 2
+          omega
+        rw [intDecode, if_pos h]
+        change 2 * (n / 2) + 1 = n + 1
+        rw [hn]
+        omega
+      · rw [intDecode, if_neg h]
+        have hodd : n % 2 = 1 := by omega
+        change 2 * (n / 2) + 2 = n + 1
+        omega
+
+lemma intDecode_intEncode (z : Int) : intDecode (intEncode z) = z := by
+  cases z with
+  | ofNat n =>
+      cases n with
+      | zero =>
+          rfl
+      | succ n =>
+          have h : (2 * n) % 2 = 0 := by omega
+          simp [intEncode, intDecode, h]
+  | negSucc n =>
+      have h : (2 * n + 1) % 2 ≠ 0 := by omega
+      simp [intEncode, intDecode]
+      omega
+
+lemma intDecode_injective : Function.Injective intDecode := by
+  intro m n hmn
+  have := congrArg intEncode hmn
+  simpa [intEncode_intDecode] using this
+
 theorem infinite_tournament_without_king :
   ∃ G : DirectedGraph, isInfiniteTournament G ∧
-    (∀ v : Vertex, ¬ isKing G v) :=
-    by sorry
+    (∀ v : Vertex, ¬ isKing G v) := by
+    let G : DirectedGraph := {
+      vertices := Set.univ
+      edges := {(u, v) | intDecode u < intDecode v}
+    }
+    refine Exists.intro G ?_
+    constructor
+    · constructor
+      · simpa [G] using (Set.infinite_univ : Set.Infinite (Set.univ : Set Vertex)).not_finite
+      · constructor
+        · refine ⟨0, by simp [G]⟩
+        · constructor
+          · intro u _
+            simp [G]
+          · intro u _ v _ huv
+            have hne : intDecode u ≠ intDecode v := by
+              intro hEq
+              apply huv
+              exact intDecode_injective hEq
+            constructor
+            · exact (lt_or_gt_of_ne hne).elim Or.inl Or.inr
+            · intro hboth
+              simp [G] at hboth
+              exact lt_asymm hboth.1 hboth.2
+    · intro v hvKing
+      let u : Vertex := intEncode (intDecode v - 1)
+      have hu_ne : u ≠ v := by
+        intro hEq
+        have := congrArg intDecode hEq
+        simp [u, intDecode_intEncode] at this
+      have hreach := hvKing u (by simp [G]) hu_ne
+      rcases hreach with huv | ⟨w, _, hvw, hwu⟩
+      · have : ¬ intDecode v < intDecode u := by
+          simp [u, intDecode_intEncode]
+        simp [G] at huv
+        exact this huv
+      · have hvw' : intDecode v < intDecode w := hvw
+        have hwu' : intDecode w < intDecode u := hwu
+        have : ¬ intDecode v < intDecode u := not_lt_of_ge (by
+          simp [u, intDecode_intEncode])
+        exact this (lt_trans hvw' hwu')
 
--- 2.(a)
+
+-- 2.(a)bu dui
 
 -- 请你证明：存在一个常数 N，当 n 大于 N 时，在 n 个顶点的 Tournament 中，每个顶点都是King
 theorem all_kings_for_large_n :

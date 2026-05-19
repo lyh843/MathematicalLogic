@@ -24,23 +24,26 @@ namespace Q1
   axiom zero : α
 
   -- (a) Zero is less than any number.
-  def sentence_a : Prop := sorry
+  def sentence_a : Prop := ∀ x, N x → lt zero x
 
   -- (b) If any number is interesting, then zero is interesting.
-  def sentence_b : Prop := sorry
+  def sentence_b : Prop := ¬ ∀ x, ¬ ((N x ∧ I x) → I zero)
 
   -- (c) No number is less than zero.
-  def sentence_c : Prop := sorry
+  def sentence_c : Prop := ∀ x, N x → ¬ lt x zero
 
   -- (d) Any uninteresting number with the property that
   --     all smaller numbers are interesting certainly is interesting.
-  def sentence_d : Prop := sorry
+  -- 如果 uninteresting 和 interesting 不冲突：
+  def sentence_d_1 : Prop := ∀ x, (N x ∧ ¬ I x ∧ (∀ y, (N y ∧ lt y x) → I y)) → I x
+  -- 如果 uninteresting 和 interesting 冲突：
+  def sentence_d_2 : Prop := ∀ x, (N x ∧ (∀ y, (N y ∧ lt y x) → I y)) → I x
 
   -- (e) There is no number such that all numbers are less than it.
-  def sentence_e : Prop := sorry
+  def sentence_e : Prop := ∀ x, ¬ N x ∨ ¬ (∀ y, N y → lt y x)
 
   -- (f) There is no number such that no number is less than it.
-  def sentence_f : Prop := sorry
+  def sentence_f : Prop := ∀ x, ¬ (N x ∧ (∀ y, N y → ¬ lt y x))
 end Q1
 
 
@@ -56,8 +59,12 @@ end Q1
 -/
 
 namespace Q2
+  axiom α : Type
+  axiom men : α → α → Prop
+  axiom a : α
+  axiom b : α
 
-  def sentence : Prop := sorry
+  def sentence : Prop := (¬ ∀ set : α, men a set) ∧ (¬ ∀ set : α, men b set)
 end Q2
 
 
@@ -73,20 +80,24 @@ end Q2
 -/
 
 namespace Q3
+  axiom α : Type
+  axiom P : α → Prop
+  axiom T : α → Prop
+  axiom F : α → α → Prop
 
   -- (a) You can fool some of the people all of the time.
   --     ("存在一些人，他们在任何时间都可能被愚弄")
-  def sentence_a : Prop := sorry
+  def sentence_a : Prop := ¬ ∀ x, ¬(P x ∧ (∀ t, T t → F x t))
 
   -- (b) You can fool all of the people some of the time.
   --     歧义 1："对每个人，都存在某个时间他在那时被愚弄"
-  def sentence_b1 : Prop := sorry
+  def sentence_b1 : Prop := ∀ x, P x → (∃t, T t ∧ F x t)
   --     歧义 2："存在某个时间，所有人在那时都被愚弄"
-  def sentence_b2 : Prop := sorry
+  def sentence_b2 : Prop := ¬ ∀ t, ¬ (T t ∧ (∀ x, P x → F x t))
 
   -- (c) You can't fool all of the people all of the time.
   --     ("不可能在所有时间愚弄所有人")
-  def sentence_c : Prop := sorry
+  def sentence_c : Prop := ¬ (∀t, T t → (∀x, P x → F x t))
 end Q3
 
 
@@ -123,6 +134,7 @@ open Term FOL
   请实现以下两个函数，递归地判定变元 x 是否在公式 α 中"自由出现"。
   （参考课件中"自由出现"的定义）
 
+
   递归规则：
     1. 对原子公式 P(t₁, …, tₙ)：x 自由出现 ↔ 某个 tᵢ 中出现变元 x
     2. x 在 (¬α) 中自由出现 ↔ x 在 α 中自由出现
@@ -134,8 +146,8 @@ open Term FOL
 
 /-- 项 t 中是否含有变元 x。-/
 def Term.hasVar (x : String) : Term → Bool
-  | Term.var y   => sorry
-  | Term.const _ => sorry
+  | Term.var y   => x == y
+  | Term.const _ => False
 
 /-- 项列表 ts 中是否含有变元 x。（已实现，无需修改）-/
 def Term.hasVarInList (x : String) (ts : List Term) : Bool :=
@@ -143,13 +155,13 @@ def Term.hasVarInList (x : String) (ts : List Term) : Bool :=
 
 /-- 变元 x 是否在公式 α 中自由出现。-/
 def FOL.occursFree (x : String) : FOL → Bool
-  | FOL.atom _ ts    => sorry
-  | FOL.neg α        => sorry
-  | FOL.imp α β      => sorry
-  | FOL.and α β      => sorry
-  | FOL.or  α β      => sorry
-  | FOL.forall_ y α  => sorry
-  | FOL.exists_ y α  => sorry
+  | FOL.atom _ ts    => hasVarInList x ts
+  | FOL.neg α        => FOL.occursFree x α
+  | FOL.imp α β      => FOL.occursFree x α || FOL.occursFree x β
+  | FOL.and α β      => FOL.occursFree x α || FOL.occursFree x β
+  | FOL.or  α β      => FOL.occursFree x α || FOL.occursFree x β
+  | FOL.forall_ y α  => FOL.occursFree x α && !(x == y)
+  | FOL.exists_ y α  => FOL.occursFree x α && !(x == y)
 
 
 /-
@@ -172,10 +184,10 @@ def v₁ : Term := var "v1"
 def v₂ : Term := var "v2"
 
 -- (a) (∃v₁ (P v₁)) ∧ (P v₁)
-def formula_a : FOL := sorry
+def formula_a : FOL := and (exists_ "v1" (atom "P" [v₁])) (atom "P" [v₁])
 
 -- (b) ((∀v₁ (A v₁)) ∧ (B v₁)) → ((∃v₂ (¬ C v₂)) ∨ (D v₂))
-def formula_b : FOL := sorry
+def formula_b : FOL := imp (and (forall_ "v1" (atom "A" [v₁])) (atom "B" [v₁])) (or (exists_ "v2" (neg (atom "C" [v₂]))) (atom "D" [v₂]))
 
 -- 期望：true（第二个 P v₁ 中的 v₁ 自由出现）
 #eval FOL.occursFree "v1" formula_a
