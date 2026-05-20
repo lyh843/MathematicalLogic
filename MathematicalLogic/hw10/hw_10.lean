@@ -34,34 +34,61 @@ theorem ex3 (α : Type) (P Q : α → Prop) : (∀ x, P x → Q x) → ((∀ x, 
 --4. (∀x, P x → Q x) → ((∃x, P x) → ∃x, Q x)
 theorem ex4 (α : Type) (P Q : α → Prop) : (∀ x, P x → Q x) → ((∃ x, P x) → ∃ x, Q x) := by
   intro h1 h2
-  sorry
-
+  rcases h2 with ⟨ x, hx ⟩
+  have h3 := h1 x hx
+  have h4 := exists_intro α Q x
+  exact h4 h3
 
 --5. (∀x, P x → Q) → ((∃x, P x) → Q)
 --其中 x 不在 Q 中自由出现。
 theorem ex5 (α : Type) (P : α → Prop) (Q : Prop) : (∀ x, P x → Q) → ((∃ x, P x) → Q) := by
-  sorry
-
+  intro h1 h2
+  rcases h2 with ⟨ x, hx ⟩
+  have h3 := h1 x hx
+  exact h3
 
 --辅助引理. ¬¬A → A
 theorem ex_dne (A : Prop) : ¬¬A → A := by
-  sorry
-
+  have h1 : ¬A → ¬¬¬A := by
+    intro hna
+    intro hnna
+    exact hnna hna
+  have h2 := ax3 A (¬¬A)
+  exact h2 h1
 
 --6. ¬(∃x, ¬P x) → ∀x, P x
 theorem ex6 (α : Type) (P : α → Prop) : ¬(∃ x, ¬P x) → ∀ x, P x := by
-  sorry
-
+  intro h1 x
+  have h2 : ¬¬P x := by
+    intro hnpx
+    have h3 := exists_intro α (fun y => ¬P y) x
+    have h4 := h3 hnpx
+    exact h1 h4
+  exact ex_dne (P x) h2
 
 --7. ¬(∀x, P x) → ∃x, ¬P x
 theorem ex7 (α : Type) (P : α → Prop) : ¬(∀ x, P x) → ∃ x, ¬P x := by
-  sorry
-
+  have h1 : ¬(∃x, ¬P x)  → ¬¬(∀x, P x) := by
+    intro h2
+    intro h3
+    have h4 := ex6 α P
+    have h5 := h4 h2
+    exact h3 h5
+  have h6 := ax3 (∃x, ¬P x) ¬(∀x, P x)
+  have h7 := h6 h1
+  exact h7
 
 --8. (∃x, ∀y, R x y) → ∀y, ∃x, R x y
 theorem ex8 (α β : Type) (R : α → β → Prop) : (∃ x, ∀ y, R x y) → ∀ y, ∃ x, R x y := by
-  sorry
-
+  intro h1 y
+  have h2 : (∃x, ∀y, R x y) → (∃x, R x y) := by
+    intro h3
+    rcases h3 with ⟨x, hx⟩
+    have h4 := forall_inst β (fun y => R x y) y
+    have h5 := h4 hx
+    have h6 := exists_intro α (fun x => R x y) x
+    exact h6 h5
+  exact h2 h1
 
 --9. (∀x, A → P x) → (A → ∀x, P x)
 --其中 x 不在 A 中自由出现。
