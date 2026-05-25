@@ -95,12 +95,12 @@ theorem ex8 (α β : Type) (R : α → β → Prop) : (∃ x, ∀ y, R x y) → 
 --提示：这题体现 generalization 的副条件；在假设 A 下概括 x 是合法的，
 --因为 A 不依赖于 x。
 theorem ex9 (α : Type) (A : Prop) (P : α → Prop) : (∀ x, A → P x) → (A → ∀ x, P x) := by
-  sorry
-
+  intro h1 h2 x
+  have h3 := h1 x h2
+  exact h3
 
 --10. 尝试证明下面的命题。
 theorem ex10_bad_generalization (P Q : Bool → Prop) (x : Bool) (hp : P x) (hpq : P x → Q x) : ∀ x, Q x := by
   sorry
-
 
 end hilbert
