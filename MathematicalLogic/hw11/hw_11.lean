@@ -141,7 +141,6 @@ def eval : Formula → (Nat → Nat) → Prop
 | existsE t φ, σ => ∃ a : Nat, eval φ (update σ t a)
 
 
-
 end Formula
 
 /-!
@@ -149,12 +148,10 @@ end Formula
 例如，教材里的变量 `v₁` 可以写作 `v 1`，对象语言中的 `SS0` 可以写作 `two`。
 -/
 
-/-
 def v (i : Nat) : Term := Term.var i
 def zero : Term := Term.zero
 def one : Term := Term.succ zero
 def two : Term := Term.succ one
--/
 
 /-!
 下面三个定义是元语言中的“可定义性”断言。
@@ -195,10 +192,22 @@ def DefinesTernary (φ : Formula) (R : Nat → Nat → Nat → Prop) : Prop :=
 元语言中 `Nat` 上通常的 `<` 关系。
 -/
 
-def ltFormula : Formula := sorry
+def ltFormula: Formula :=
+  Formula.existsE 3 (Formula.equal (Term.add (v 1) (Term.succ (v 3))) (v 2))
 
 theorem ltFormula_correct : DefinesBinary ltFormula (fun m n => m < n) := by
-  sorry
+  intro m n
+  change (∃ k : Nat, m + Nat.succ k = n) ↔ m < n
+  constructor
+  · intro h
+    rcases h with ⟨k, hk⟩
+    rw [← hk]
+    exact Nat.lt_add_of_pos_right (Nat.succ_pos k)
+  · intro h
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt h
+    use k
+    rw [hk]
+    omega
 
 /-!
 ## 题目 2

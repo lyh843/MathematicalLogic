@@ -102,5 +102,7 @@ theorem ex9 (α : Type) (A : Prop) (P : α → Prop) : (∀ x, A → P x) → (A
 --10. 尝试证明下面的命题。
 theorem ex10_bad_generalization (P Q : Bool → Prop) (x : Bool) (hp : P x) (hpq : P x → Q x) : ∀ x, Q x := by
   sorry
-
+-- 本题是给定一个 x, 有 P x 和 P x → Q x
+-- 那么只能证 在这个 x 下，Q x 是成立的
+-- 不能推广到 ∀ x, Q x
 end hilbert
