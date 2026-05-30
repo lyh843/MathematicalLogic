@@ -221,10 +221,12 @@ theorem ltFormula_correct : DefinesBinary ltFormula (fun m n => m < n) := by
 请给出这个对象语言公式，并证明它定义的正是单元素集合 `{2}`。
 -/
 
-def twoFormula : Formula := sorry
+def twoFormula : Formula := Formula.equal (v 1) two
 
 theorem twoFormula_correct : DefinesUnary twoFormula (fun n => n = 2) := by
-  sorry
+  intro n
+  rw [twoFormula, v, two, Formula.eval, Term.eval]
+  rfl
 
 /-!
 ## 题目 3
@@ -248,10 +250,36 @@ def IsPrime (n : Nat) : Prop :=
 当作对象语言的基本符号加入。
 -/
 
-def primeFormula : Formula := sorry
+def ltOneFormula : Formula :=
+  Formula.existsE 2 (Formula.equal (Term.add (Term.succ Term.zero) (Term.succ (v 2))) (v 1))
+
+def primeFormula : Formula :=
+  Formula.and ltOneFormula (
+    Formula.forallE 2 (
+      Formula.forallE 3 (
+        Formula.imp
+          (Formula.equal (v 1) (Term.mul (v 2) (v 3)))
+          (Formula.or (Formula.equal (v 2) one) (Formula.equal (v 3) one))
+      )
+    )
+  )
 
 theorem primeFormula_correct : DefinesUnary primeFormula IsPrime := by
-  sorry
+  intro n
+  have hlt : (∃ k : Nat, 1 + Nat.succ k = n) ↔ 1 < n := by
+    constructor
+    · intro h
+      rcases h with ⟨k, hk⟩
+      rw [← hk]
+      omega
+    · intro h
+      obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt h
+      use k
+      omega
+  unfold primeFormula IsPrime ltOneFormula
+  simp [Formula.eval, Term.eval, v, one, update]
+  rw [hlt]
+  rfl
 
 /-!
 ## 题目 4
@@ -264,8 +292,8 @@ theorem primeFormula_correct : DefinesUnary primeFormula IsPrime := by
 
 本题只要求把“指数关系是可定义的”这一元语言断言形式化为一个 Lean 命题。
 -/
-
-def ExpDefinable : Prop := sorry
+def ExpDefinable : Prop :=
+  ∃ φ : Formula, DefinesTernary φ (fun m n p => p = m ^ n)
 
 /-!
 ## 题目 5
