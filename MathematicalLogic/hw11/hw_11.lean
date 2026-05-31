@@ -325,15 +325,27 @@ def ExpDefinable : Prop :=
 * `Quotient s` 是把类型中的元素按照 setoid `s` 的等价关系分组后得到的商类型。
 -/
 
-def TermIntRelAt (σ : Nat → Nat) (p q : Term × Term) : Prop := sorry
+def TermIntRelAt (σ : Nat → Nat) (p q : Term × Term) : Prop :=
+  Term.eval p.1 σ + Term.eval q.2 σ = Term.eval q.1 σ + Term.eval p.2 σ
 
 theorem TermIntRelAt_equiv (σ : Nat → Nat) :
     Equivalence (TermIntRelAt σ) := by
-  sorry
+  constructor
+  · intro p
+    simp [TermIntRelAt]
+  · intro p q
+    simp [TermIntRelAt]
+    omega
+  · intro p q m
+    simp [TermIntRelAt]
+    omega
 
-def TermIntSetoidAt (σ : Nat → Nat) : Setoid (Term × Term) := sorry
+def TermIntSetoidAt (σ : Nat → Nat) : Setoid (Term × Term) where
+  r := TermIntRelAt σ
+  iseqv := TermIntRelAt_equiv σ
 
-def TermIntAt (σ : Nat → Nat) : Type := sorry
+def TermIntAt (σ : Nat → Nat) : Type :=
+  Quotient (TermIntSetoidAt σ)
 
 /-!
 ## 题目 6
@@ -357,16 +369,38 @@ def TermIntAt (σ : Nat → Nat) : Type := sorry
 请定义分母非零的整数对、其等价关系、对应的 `Setoid` 和商类型。
 -/
 
-def IntRatPair : Type := sorry
+def IntRatPair : Type := {p : Int × Int // p.2 ≠ 0}
 
-def IntRatRel (p q : IntRatPair) : Prop := sorry
+def IntRatRel (p q : IntRatPair) : Prop :=
+  p.1.1 * q.1.2 = q.1.1 * p.1.2
 
 theorem IntRatRel_equiv : Equivalence IntRatRel := by
-  sorry
+  constructor
+  · intro x
+    simp [IntRatRel]
+  · intro x y
+    simp [IntRatRel]
+    omega
+  · intro x y z hxy hyz
+    rcases x with ⟨⟨a, b⟩, hb⟩
+    rcases y with ⟨⟨c, d⟩, hd⟩
+    rcases z with ⟨⟨e, f⟩, hf⟩
+    dsimp [IntRatRel] at hxy hyz ⊢
+    apply mul_right_cancel₀ hd
+    calc
+      a * f * d = a * d * f := by ring
+      _ = c * b * f := by rw [hxy]
+      _ = c * f * b := by ring
+      _ = e * d * b := by rw [hyz]
+      _ = e * b * d := by ring
 
-def IntRatSetoid : Setoid IntRatPair := sorry
 
-def IntRat : Type := sorry
+def IntRatSetoid : Setoid IntRatPair where
+  r := IntRatRel
+  iseqv := IntRatRel_equiv
+
+def IntRat : Type :=
+  Quotient IntRatSetoid
 
 /-!
 ### 分支 B：从 `TermIntAt σ` 构造有理数
@@ -382,27 +416,72 @@ def IntRat : Type := sorry
 5. 证明它是等价关系，并定义 `TermRatSetoidAt σ`；
 6. 定义有理数类型 `TermRatAt σ := Quotient (TermRatSetoidAt σ)`。
 -/
+-- 先在“代表元”层面解释整数：
+-- 一个项对 `(t, u)` 被看成整数 `eval t - eval u`。
+-- 这里叫 `Raw`，是因为输入还是原始代表元 `Term × Term`，
+-- 还没有下降到商类型 `TermIntAt σ` 上。
+def termIntValRawAt (σ : Nat → Nat) (p : Term × Term) : Int :=
+  Int.ofNat (Term.eval p.1 σ) - Int.ofNat (Term.eval p.2 σ)
 
-def termIntValRawAt (σ : Nat → Nat) (p : Term × Term) : Int := sorry
-
+-- `respects` 的意思是“尊重等价关系”：
+-- 如果两个代表元在 `TermIntRelAt σ` 下等价，
+-- 那么它们解释成的 Lean 整数值也相同。
 theorem termIntValRawAt_respects (σ : Nat → Nat) {p q : Term × Term}
     (h : TermIntRelAt σ p q) :
     termIntValRawAt σ p = termIntValRawAt σ q := by
-  sorry
+  unfold termIntValRawAt
+  unfold TermIntRelAt at h
+  simp
+  omega
 
-def termIntValAt (σ : Nat → Nat) : TermIntAt σ → Int := sorry
+-- 把上面的“代表元上的函数”下降到商类型上。
+-- `Quotient.lift` 的作用就是：
+-- 只要一个函数对等价代表元给出相同结果，
+-- 它就可以变成定义在等价类上的函数。
+def termIntValAt (σ : Nat → Nat) : TermIntAt σ → Int :=
+  Quotient.lift (termIntValRawAt σ) (by
+    intro p q h
+    exact termIntValRawAt_respects σ h)
 
-def TermRatPairAt (σ : Nat → Nat) : Type := sorry
+-- 有理数的“原始代表元”类型：
+-- 分子和分母都来自前面构造出的整数类型 `TermIntAt σ`，
+-- 并且分母解释成 Lean 整数后不能是 0。
+def TermRatPairAt (σ : Nat → Nat) : Type := {p : TermIntAt σ × TermIntAt σ // termIntValAt σ p.2 ≠ 0}
 
-def TermRatRelAt (σ : Nat → Nat) (p q : TermRatPairAt σ) : Prop := sorry
+-- 有理数的等价关系：
+-- 两个分数代表元表示同一个有理数，当且仅当交叉相乘相等。
+def TermRatRelAt (σ : Nat → Nat) (p q : TermRatPairAt σ) : Prop :=
+  termIntValAt σ p.1.1 * termIntValAt σ q.1.2 = termIntValAt σ q.1.1 * termIntValAt σ p.1.2
 
+-- 证明上面的“同分数”关系真的是等价关系。
 theorem TermRatRelAt_equiv (σ : Nat → Nat) :
     Equivalence (TermRatRelAt σ) := by
-  sorry
+  constructor
+  · intro x
+    unfold TermRatRelAt
+    simp
+  · intro x y
+    unfold TermRatRelAt
+    omega
+  · rintro ⟨⟨a, b⟩, hb⟩ ⟨⟨c, d⟩, hd⟩ ⟨⟨e, f⟩, hf⟩ hxy hyz
+    dsimp [TermRatRelAt] at hxy hyz ⊢
+    apply mul_right_cancel₀ hd
+    calc
+      termIntValAt σ a * termIntValAt σ f * termIntValAt σ d
+          = termIntValAt σ a * termIntValAt σ d * termIntValAt σ f := by ring
+      _ = termIntValAt σ c * termIntValAt σ b * termIntValAt σ f := by rw [hxy]
+      _ = termIntValAt σ c * termIntValAt σ f * termIntValAt σ b := by ring
+      _ = termIntValAt σ e * termIntValAt σ d * termIntValAt σ b := by rw [hyz]
+      _ = termIntValAt σ e * termIntValAt σ b * termIntValAt σ d := by ring
 
-def TermRatSetoidAt (σ : Nat → Nat) : Setoid (TermRatPairAt σ) := sorry
+-- 把“有理数代表元 + 等价关系”打包成一个 `Setoid`。
+def TermRatSetoidAt (σ : Nat → Nat) : Setoid (TermRatPairAt σ) where
+  r := TermRatRelAt σ
+  iseqv := TermRatRelAt_equiv σ
 
-def TermRatAt (σ : Nat → Nat) : Type := sorry
+-- 最终的有理数类型：把代表元按等价关系商掉得到真正的对象。
+def TermRatAt (σ : Nat → Nat) : Type :=
+  Quotient (TermRatSetoidAt σ)
 
 end
 

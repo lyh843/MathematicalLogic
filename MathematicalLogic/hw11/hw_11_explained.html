@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HW11 讲解：元语言与对象语言</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --ink: #172033;
+      --muted: #5c6678;
+      --line: #d9deea;
+      --panel: #ffffff;
+      --soft-blue: #eaf2ff;
+      --blue: #235ecf;
+      --soft-green: #e9f7f0;
+      --green: #147253;
+      --soft-amber: #fff3dc;
+      --amber: #9b5b00;
+      --soft-red: #fdecea;
+      --red: #a7342b;
+      --code: #111827;
+      --shadow: 0 16px 40px rgba(23, 32, 51, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 0%, rgba(35, 94, 207, 0.11), transparent 32rem),
+        linear-gradient(180deg, #ffffff 0, var(--bg) 24rem);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.68;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      width: min(1240px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 28px 0 56px;
+    }
+
+    aside {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+    }
+
+    .toc-title {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 800;
+    }
+
+    nav a {
+      display: block;
+      padding: 9px 18px;
+      border-left: 3px solid transparent;
+      color: var(--muted);
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    nav a:hover {
+      color: var(--blue);
+      background: var(--soft-blue);
+      border-left-color: var(--blue);
+    }
+
+    main {
+      min-width: 0;
+    }
+
+    header {
+      min-height: 340px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(280px, 0.96fr);
+      gap: 28px;
+      align-items: center;
+      padding: 20px 0 18px;
+    }
+
+    .hero-copy {
+      min-width: 0;
+    }
+
+    .eyebrow {
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 50px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 780px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .hero-visual {
+      min-height: 280px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .mini-board {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .mini-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .mini-label {
+      display: grid;
+      place-items: center;
+      min-height: 54px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .mini-row:nth-child(2) .mini-label {
+      background: var(--green);
+    }
+
+    .mini-row:nth-child(3) .mini-label {
+      background: var(--amber);
+    }
+
+    .mini-content {
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f9fbff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 14px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    section {
+      margin-top: 24px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 25px;
+      line-height: 1.28;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 10px 0;
+    }
+
+    ul,
+    ol {
+      margin: 10px 0 0 22px;
+      padding: 0;
+    }
+
+    li {
+      margin: 7px 0;
+    }
+
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #113b76;
+      background: #edf4ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      margin: 12px 0;
+      padding: 15px 16px;
+      overflow-x: auto;
+      border-radius: 8px;
+      background: var(--code);
+      color: #edf2fb;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    pre code {
+      padding: 0;
+      color: inherit;
+      background: transparent;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .card h3 {
+      margin-top: 0;
+    }
+
+    .note {
+      margin: 14px 0;
+      padding: 13px 15px;
+      border-left: 4px solid var(--blue);
+      border-radius: 6px;
+      background: var(--soft-blue);
+      color: #23415d;
+    }
+
+    .warn {
+      border-left-color: var(--amber);
+      background: var(--soft-amber);
+      color: #5f3b06;
+    }
+
+    .success {
+      border-left-color: var(--green);
+      background: var(--soft-green);
+      color: #1d4f3e;
+    }
+
+    .bad {
+      border-left-color: var(--red);
+      background: var(--soft-red);
+      color: #6b2a24;
+    }
+
+    .formula {
+      display: block;
+      margin: 10px 0;
+      padding: 10px 12px;
+      overflow-x: auto;
+      border-radius: 8px;
+      background: #f3f6fb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #22324a;
+      background: #f3f6fb;
+      font-weight: 800;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .step {
+      min-height: 116px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin-bottom: 8px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--green);
+      font-weight: 800;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    details {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      font-weight: 800;
+    }
+
+    details > div {
+      padding: 0 14px 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      margin: 2px 4px 2px 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #17304e;
+      background: #e9f2ff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .tag.green {
+      color: #0d4d42;
+      background: #e4f7f2;
+    }
+
+    .tag.amber {
+      color: #6f3b03;
+      background: #fff2de;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .layout,
+      header,
+      .two,
+      .three,
+      .split,
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .layout {
+        width: min(100% - 24px, 880px);
+      }
+
+      aside {
+        position: static;
+      }
+
+      nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      section {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside aria-label="目录">
+      <div class="toc-title">HW11 讲解目录</div>
+      <nav>
+        <a href="#overview">总览</a>
+        <a href="#levels">对象语言与元语言</a>
+        <a href="#syntax">题 0：语法和语义</a>
+        <a href="#definability">可定义性</a>
+        <a href="#p1">题 1：小于关系</a>
+        <a href="#p2">题 2：数字 2</a>
+        <a href="#p3">题 3：素数</a>
+        <a href="#p4">题 4：指数可定义</a>
+        <a href="#p5">题 5：整数商类型</a>
+        <a href="#p6">题 6：有理数商类型</a>
+        <a href="#patterns">证明套路</a>
+        <a href="#pitfalls">易错点</a>
+      </nav>
+    </aside>
+
+    <main>
+      <header>
+        <div class="hero-copy">
+          <div class="eyebrow">Mathematical Logic · Homework 11</div>
+          <h1>这份作业到底让你做什么？</h1>
+          <p class="lead">
+            它让你在 Lean 里搭一个很小的一阶算术语言，然后证明一些普通数学关系
+            可以被这个语言里的公式定义。后半部分再用“代表元 + 等价关系 + 商类型”
+            的方法构造整数和有理数。
+          </p>
+        </div>
+
+        <div class="hero-visual" aria-label="作业主线图">
+          <div class="mini-board">
+            <div class="mini-row">
+              <div class="mini-label">语法</div>
+              <div class="mini-content">Term / Formula = 对象语言里的项和公式</div>
+            </div>
+            <div class="mini-row">
+              <div class="mini-label">语义</div>
+              <div class="mini-content">eval = 在 Nat 标准模型里解释这些语法树</div>
+            </div>
+            <div class="mini-row">
+              <div class="mini-label">证明</div>
+              <div class="mini-content">DefinesBinary ltFormula (fun m n => m &lt; n)</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section id="overview">
+        <h2>总览：作业的主线</h2>
+        <p>
+          `hw_11.lean` 的主题是“元语言与对象语言”。对象语言是你正在研究的算术语言：
+          它只有 `0`、后继 `S`、加法 `+`、乘法 `*`、等号、逻辑联结词和量词。
+          元语言是 Lean：你用 Lean 定义对象语言的语法、解释它的语义，并证明某些解释正确。
+        </p>
+
+        <div class="flow">
+          <div class="step">
+            <span class="num">1</span>
+            <strong>先造语法</strong>
+            用归纳类型 `Term` 和 `Formula` 表示对象语言表达式。
+          </div>
+          <div class="step">
+            <span class="num">2</span>
+            <strong>再给语义</strong>
+            用 `eval` 把语法树解释成自然数或 Lean 命题。
+          </div>
+          <div class="step">
+            <span class="num">3</span>
+            <strong>证明可定义</strong>
+            证明某个对象语言公式正好定义某个元语言关系。
+          </div>
+          <div class="step">
+            <span class="num">4</span>
+            <strong>使用商类型</strong>
+            用等价类方式构造整数和有理数。
+          </div>
+        </div>
+
+        <div class="note">
+          这份作业中最重要的心智模型是：`Formula` 不是 Lean 里的命题本身，而是“对象语言公式的代码/语法树”。
+          只有经过 `Formula.eval`，它才变成 Lean 可以证明的 `Prop`。
+        </div>
+      </section>
+
+      <section id="levels">
+        <h2>对象语言 vs 元语言</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>对象语言</h3>
+            <p>
+              对象语言是被研究的语言。比如教材里写的
+              <code>∃ v₃, v₁ + S v₃ = v₂</code> 是一个算术公式。
+              在 Lean 中它是一个类型为 <code>Formula</code> 的值。
+            </p>
+            <span class="formula">Formula.existsE 3 (...)</span>
+          </div>
+          <div class="card">
+            <h3>元语言</h3>
+            <p>
+              元语言是你用来谈论对象语言的语言。比如“这个公式定义了小于关系”
+              是 Lean 中的一个命题，类型是 <code>Prop</code>。
+            </p>
+            <span class="formula">DefinesBinary ltFormula (fun m n =&gt; m &lt; n)</span>
+          </div>
+        </div>
+
+        <h3>一个例子</h3>
+        <p>对象语言公式：</p>
+        <span class="formula">v₁ = SS0</span>
+        <p>Lean 里的编码：</p>
+        <span class="formula">Formula.equal (v 1) two</span>
+        <p>解释以后得到的元语言命题：</p>
+        <span class="formula">Formula.eval twoFormula (v₁ ↦ n) ↔ n = 2</span>
+      </section>
+
+      <section id="syntax">
+        <h2>题 0：定义对象语言的语法和语义</h2>
+        <p>
+          题 0 是后面所有题的地基。你要告诉 Lean：什么算“对象语言的项”，什么算“对象语言的公式”，
+          以及这些东西在自然数标准模型 <code>N = (Nat; 0, S, +, *)</code> 里是什么意思。
+        </p>
+
+        <h3>0.1 `Term`：项的语法</h3>
+        <pre><code class="language-lean">inductive Term : Type
+| var : Nat → Term
+| zero : Term
+| succ : Term → Term
+| add : Term → Term → Term
+| mul : Term → Term → Term</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>数学写法</th>
+                <th>Lean 写法</th>
+                <th>类型</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>v₁</code></td>
+                <td><code>v 1</code> 或 <code>Term.var 1</code></td>
+                <td><code>Term</code></td>
+                <td>变量，下标用自然数表示。</td>
+              </tr>
+              <tr>
+                <td><code>0</code></td>
+                <td><code>Term.zero</code></td>
+                <td><code>Term</code></td>
+                <td>对象语言中的零常数，不是 Lean 里的数字 0 本身。</td>
+              </tr>
+              <tr>
+                <td><code>S v₃</code></td>
+                <td><code>Term.succ (v 3)</code></td>
+                <td><code>Term</code></td>
+                <td>后继项。</td>
+              </tr>
+              <tr>
+                <td><code>v₁ + S v₃</code></td>
+                <td><code>Term.add (v 1) (Term.succ (v 3))</code></td>
+                <td><code>Term</code></td>
+                <td>加法项。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>0.2 `Term.eval`：项的解释</h3>
+        <p>
+          <code>Term</code> 只是语法树。要把它算成自然数，你需要一个变量赋值
+          <code>σ : Nat → Nat</code>。它告诉你每个变量 <code>vᵢ</code> 的值是多少。
+        </p>
+        <pre><code class="language-lean">def Term.eval : Term → (Nat → Nat) → Nat
+| var i, σ => σ i
+| zero, σ => 0
+| succ t, σ => Nat.succ (eval t σ)
+| add t u, σ => eval t σ + eval u σ
+| mul t u, σ => eval t σ * eval u σ</code></pre>
+
+        <div class="note success">
+          如果 <code>σ 1 = 5</code> 且 <code>σ 3 = 2</code>，那么
+          <code>Term.eval (Term.add (v 1) (Term.succ (v 3))) σ</code>
+          的值就是 <code>5 + 3 = 8</code>。
+        </div>
+
+        <h3>0.3 `Formula`：公式的语法</h3>
+        <pre><code class="language-lean">inductive Formula : Type
+| equal : Term → Term → Formula
+| falsum : Formula
+| imp : Formula → Formula → Formula
+| and : Formula → Formula → Formula
+| or : Formula → Formula → Formula
+| not : Formula → Formula
+| forallE : Nat → Formula → Formula
+| existsE : Nat → Formula → Formula</code></pre>
+
+        <p>
+          例如 <code>v₁ + S v₃ = v₂</code> 编码为：
+        </p>
+        <pre><code class="language-lean">Formula.equal
+  (Term.add (v 1) (Term.succ (v 3)))
+  (v 2)</code></pre>
+
+        <h3>0.4 `update`：量词改变某个变量的值</h3>
+        <p>
+          解释 <code>∀ v₂, φ</code> 或 <code>∃ v₂, φ</code> 的时候，不是永久修改赋值，
+          而是在原赋值基础上临时把 <code>v₂</code> 改成某个数。
+        </p>
+        <pre><code class="language-lean">def update (σ : Nat → Nat) (i a : Nat) : Nat → Nat :=
+  fun j => if j = i then a else σ j</code></pre>
+
+        <h3>0.5 `Formula.eval`：公式的解释</h3>
+        <p>
+          <code>Formula.eval φ σ</code> 的结果是一个 Lean 命题，也就是 <code>Prop</code>。
+          这是对象语言进入元语言的入口。
+        </p>
+        <pre><code class="language-lean">def Formula.eval : Formula → (Nat → Nat) → Prop
+| equal t u, σ => Term.eval t σ = Term.eval u σ
+| falsum, σ => False
+| imp φ ψ, σ => eval φ σ → eval ψ σ
+| and φ ψ, σ => eval φ σ ∧ eval ψ σ
+| or φ ψ, σ => eval φ σ ∨ eval ψ σ
+| not φ, σ => ¬ eval φ σ
+| forallE i φ, σ => ∀ a : Nat, eval φ (update σ i a)
+| existsE i φ, σ => ∃ a : Nat, eval φ (update σ i a)</code></pre>
+      </section>
+
+      <section id="definability">
+        <h2>可定义性：`DefinesUnary/Binary/Ternary` 在说什么</h2>
+        <p>
+          “公式 <code>φ</code> 定义了关系 <code>R</code>”的意思是：
+          给公式里的自由变量赋值后，公式为真，当且仅当元语言中的关系成立。
+        </p>
+
+        <pre><code class="language-lean">def DefinesUnary (φ : Formula) (P : Nat → Prop) : Prop :=
+  ∀ n : Nat, Formula.eval φ (fun i => if i = 1 then n else 0) ↔ P n
+
+def DefinesBinary (φ : Formula) (R : Nat → Nat → Prop) : Prop :=
+  ∀ m n : Nat,
+    Formula.eval φ (fun i => if i = 1 then m else if i = 2 then n else 0) ↔ R m n</code></pre>
+
+        <div class="grid three">
+          <div class="card">
+            <h3>一元性质</h3>
+            <p><code>DefinesUnary φ P</code></p>
+            <p>用自由变量 <code>v₁</code> 表示输入 <code>n</code>。</p>
+          </div>
+          <div class="card">
+            <h3>二元关系</h3>
+            <p><code>DefinesBinary φ R</code></p>
+            <p>用 <code>v₁</code> 表示第一个数，<code>v₂</code> 表示第二个数。</p>
+          </div>
+          <div class="card">
+            <h3>三元关系</h3>
+            <p><code>DefinesTernary φ R</code></p>
+            <p>用 <code>v₁,v₂,v₃</code> 分别表示三个输入。</p>
+          </div>
+        </div>
+
+        <div class="note warn">
+          没用到的变量统一赋值成 <code>0</code>。这只是为了给所有变量都有一个默认解释；
+          真正参与定义的是公式中的自由变量。
+        </div>
+      </section>
+
+      <section id="p1">
+        <h2>题 1：用公式定义小于关系</h2>
+        <p>
+          教材说 <code>m &lt; n</code> 可以被下面的对象语言公式定义：
+        </p>
+        <span class="formula">∃ v₃, v₁ + S v₃ = v₂</span>
+
+        <p>
+          人话翻译：存在一个自然数 <code>k</code>，使得 <code>m + (k + 1) = n</code>。
+          这正是 <code>m &lt; n</code>：从 <code>m</code> 至少往后走一步才能到 <code>n</code>。
+        </p>
+
+        <pre><code class="language-lean">def ltFormula : Formula :=
+  Formula.existsE 3
+    (Formula.equal
+      (Term.add (v 1) (Term.succ (v 3)))
+      (v 2))</code></pre>
+
+<details open>
+          <summary>证明目标是什么意思</summary>
+          <div>
+            <pre><code class="language-lean">theorem ltFormula_correct :
+  DefinesBinary ltFormula (fun m n => m &lt; n)</code></pre>
+            <p>
+              展开后就是要证明对所有 <code>m n</code>：
+            </p>
+            <span class="formula">(∃ k : Nat, m + Nat.succ k = n) ↔ m &lt; n</span>
+            <p>
+              左到右：如果 <code>n = m + (k+1)</code>，那当然 <code>m &lt; n</code>。
+              右到左：如果 <code>m &lt; n</code>，Lean 的自然数定理能给出一个差值。
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section id="p2">
+        <h2>题 2：用公式定义单元素集合 `{2}`</h2>
+        <p>
+          题目要你把 <code>v₁ = SS0</code> 写成对象语言公式，并证明它定义的正是
+          <code>{2}</code>。
+        </p>
+
+        <pre><code class="language-lean">def two : Term := Term.succ (Term.succ Term.zero)
+
+def twoFormula : Formula :=
+  Formula.equal (v 1) two</code></pre>
+
+        <p>
+          证明目标是：
+        </p>
+        <span class="formula">Formula.eval twoFormula (v₁ ↦ n) ↔ n = 2</span>
+
+        <div class="note success">
+          这题的重点不是“2 等于 2”，而是：对象语言公式 <code>v₁ = SS0</code>
+          在标准解释下，确实挑出了 Lean 自然数中的 <code>2</code>。
+        </div>
+      </section>
+
+      <section id="p3">
+        <h2>题 3：用基础语言定义素数</h2>
+        <p>
+          教材先写了一个看起来很自然的素数公式：
+        </p>
+        <span class="formula">1 &lt; v₁ ∧ ∀ v₂ ∀ v₃ (v₁ = v₂ · v₃ → v₂ = 1 ∨ v₃ = 1)</span>
+
+        <p>
+          但是题目提醒你：对象语言的基本符号里没有 <code>&lt;</code>，也没有把 <code>1</code>
+          当成单独常数。你只能用 <code>0,S,+,*,=</code> 和逻辑符号。
+        </p>
+
+        <div class="split">
+          <div class="card">
+            <h3>怎么处理 `1`</h3>
+            <p>
+              <code>1</code> 不能当新符号，但可以写成 <code>S0</code>：
+            </p>
+            <span class="formula">one = Term.succ zero</span>
+          </div>
+          <div class="card">
+            <h3>怎么处理 `&lt;`</h3>
+            <p>
+              用题 1 的思想把 <code>1 &lt; v₁</code> 改写为：
+            </p>
+            <span class="formula">∃ v₂, 1 + S v₂ = v₁</span>
+          </div>
+        </div>
+
+        <pre><code class="language-lean">def ltOneFormula : Formula :=
+  Formula.existsE 2
+    (Formula.equal
+      (Term.add one (Term.succ (v 2)))
+      (v 1))
+
+def primeFormula : Formula :=
+  Formula.and ltOneFormula
+    (Formula.forallE 2
+      (Formula.forallE 3
+        (Formula.imp
+          (Formula.equal (v 1) (Term.mul (v 2) (v 3)))
+          (Formula.or
+            (Formula.equal (v 2) one)
+            (Formula.equal (v 3) one)))))</code></pre>
+
+        <details open>
+          <summary>这个公式为什么是素数</summary>
+          <div>
+            <p>
+              第一半 <code>ltOneFormula</code> 说 <code>1 &lt; n</code>。
+              第二半说：对任意 <code>a,b</code>，如果 <code>n = a*b</code>，
+              那么 <code>a = 1</code> 或 <code>b = 1</code>。
+            </p>
+            <p>
+              这和文件里的元语言定义完全对应：
+            </p>
+            <pre><code class="language-lean">def IsPrime (n : Nat) : Prop :=
+  1 &lt; n ∧ ∀ a b : Nat, n = a * b → a = 1 ∨ b = 1</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <section id="p4">
+        <h2>题 4：把“指数关系可定义”形式化</h2>
+        <p>
+          这题不要求你真的写出指数关系的公式，也不要求证明。它只要求你把一句数学话翻译成 Lean 命题：
+        </p>
+        <span class="formula">存在某个对象语言公式 φ，使得 φ 定义了关系 p = m ^ n。</span>
+
+        <pre><code class="language-lean">def ExpDefinable : Prop :=
+  ∃ φ : Formula, DefinesTernary φ (fun m n p => p = m ^ n)</code></pre>
+
+        <div class="note">
+          这里的 <code>∃ φ : Formula</code> 是元语言里的存在量词：它说“存在一个 Lean 中的
+          <code>Formula</code> 对象”。它不是对象语言里的 <code>Formula.existsE</code>。
+        </div>
+      </section>
+
+      <section id="p5">
+        <h2>题 5：用项对构造整数</h2>
+        <p>
+          后半部分切换到了商类型。思想是：自然数本身不能直接表示负数，于是用一对项
+          <code>(t,u)</code> 表示形式差 <code>t - u</code>。
+        </p>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>代表元</h3>
+            <p>
+              固定赋值 <code>σ</code> 后，<code>(t,u)</code> 表示：
+            </p>
+            <span class="formula">Term.eval t σ - Term.eval u σ</span>
+          </div>
+          <div class="card">
+            <h3>等价关系</h3>
+            <p>
+              <code>(t,u)</code> 和 <code>(s,r)</code> 表示同一个整数，当且仅当：
+            </p>
+            <span class="formula">eval t + eval r = eval s + eval u</span>
+          </div>
+        </div>
+
+        <p>
+          这就是小学里判断分数/差值是否相同的“移项但不写减法”。例如
+          <code>5 - 2</code> 和 <code>7 - 4</code> 相同，因为 <code>5 + 4 = 7 + 2</code>。
+        </p>
+
+        <pre><code class="language-lean">def TermIntRelAt (σ : Nat → Nat) (p q : Term × Term) : Prop :=
+  Term.eval p.1 σ + Term.eval q.2 σ =
+  Term.eval q.1 σ + Term.eval p.2 σ</code></pre>
+
+        <h3>接下来三步</h3>
+        <ol>
+          <li>证明 <code>TermIntRelAt σ</code> 是等价关系，也就是自反、对称、传递。</li>
+          <li>把这个关系打包成 <code>Setoid</code>。</li>
+          <li>用 <code>Quotient</code> 把等价代表元合并成一个真正的“整数类型”。</li>
+        </ol>
+
+        <pre><code class="language-lean">def TermIntSetoidAt (σ : Nat → Nat) : Setoid (Term × Term) where
+  r := TermIntRelAt σ
+  iseqv := TermIntRelAt_equiv σ
+
+def TermIntAt (σ : Nat → Nat) : Type :=
+  Quotient (TermIntSetoidAt σ)</code></pre>
+
+        <div class="note warn">
+          <code>TermIntAt σ</code> 依赖于赋值 <code>σ</code>，因为项 <code>v₁ + S0</code>
+          到底表示几，必须先知道 <code>v₁</code> 被赋成几。
+        </div>
+      </section>
+
+      <section id="p6">
+        <h2>题 6：用商类型构造有理数</h2>
+        <p>
+          题 6 给两个分支。你可以选一个做；文件中说另一个分支的 <code>sorry</code> 可以保留。
+        </p>
+
+        <h3>分支 A：直接用 Lean 的整数 `Int`</h3>
+        <p>
+          一个有理数先用整数对 <code>(a,b)</code> 表示，其中 <code>b ≠ 0</code>。
+          两个代表元表示同一个有理数，当且仅当交叉相乘相等。
+        </p>
+
+        <pre><code class="language-lean">def IntRatPair : Type := {p : Int × Int // p.2 ≠ 0}
+
+def IntRatRel (p q : IntRatPair) : Prop :=
+  p.1.1 * q.1.2 = q.1.1 * p.1.2
+
+def IntRat : Type :=
+  Quotient IntRatSetoid</code></pre>
+
+        <div class="note success">
+          例如 <code>1/2 = 2/4</code>，因为 <code>1 * 4 = 2 * 2</code>。
+          这就是 <code>IntRatRel</code> 的含义。
+        </div>
+
+        <h3>分支 B：先用题 5 的整数，再构造有理数</h3>
+        <p>
+          分支 B 更绕，因为分子分母不是 Lean 自带的 <code>Int</code>，而是题 5 构造出来的
+          <code>TermIntAt σ</code>。为了判断分母是否为零、交叉相乘是否相等，你还要先定义一个解释函数：
+        </p>
+
+        <pre><code class="language-lean">def termIntValRawAt (σ : Nat → Nat) (p : Term × Term) : Int :=
+  Int.ofNat (Term.eval p.1 σ) - Int.ofNat (Term.eval p.2 σ)</code></pre>
+
+        <p>
+          但这个函数一开始只作用在代表元 <code>Term × Term</code> 上。要让它作用在商类型
+          <code>TermIntAt σ</code> 上，你必须证明它尊重等价关系：
+        </p>
+
+        <span class="formula">p ≈ q → termIntValRawAt σ p = termIntValRawAt σ q</span>
+
+        <p>
+          有了这个证明，就能用 <code>Quotient.lift</code> 把函数下降到等价类上。
+        </p>
+      </section>
+
+      <section id="patterns">
+        <h2>常用证明套路</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>展开定义</h3>
+            <p>
+              看到 <code>DefinesBinary</code>、<code>ltFormula</code>、<code>Formula.eval</code>
+              这类封装时，常用 <code>unfold</code>、<code>change</code>、<code>simp</code> 把目标化简成人类能读的数学命题。
+            </p>
+            <pre><code class="language-lean">intro m n
+change (∃ k : Nat, m + Nat.succ k = n) ↔ m &lt; n</code></pre>
+          </div>
+
+          <div class="card">
+            <h3>证明 iff</h3>
+            <p>
+              <code>A ↔ B</code> 通常用 <code>constructor</code> 拆成两个方向。
+            </p>
+            <pre><code class="language-lean">constructor
+· intro h
+  ...
+· intro h
+  ...</code></pre>
+          </div>
+
+          <div class="card">
+            <h3>处理存在量词</h3>
+            <p>
+              从存在量词里拿出见证用 <code>rcases</code>，要构造存在量词用 <code>use</code>。
+            </p>
+            <pre><code class="language-lean">rcases h with ⟨k, hk⟩
+use k</code></pre>
+          </div>
+
+          <div class="card">
+            <h3>处理算术</h3>
+            <p>
+              题 1、题 3、题 5、题 6 都有很多自然数或整数等式。常用 <code>omega</code> 和 <code>ring</code>。
+            </p>
+            <pre><code class="language-lean">omega
+ring</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="pitfalls">
+        <h2>易错点</h2>
+
+        <div class="note bad">
+          <strong>不要把对象语言的等号和 Lean 的等号混在一起。</strong>
+          <code>Formula.equal (v 1) two</code> 是一个公式对象；
+          <code>n = 2</code> 是 Lean 命题。
+        </div>
+
+        <div class="note bad">
+          <strong>不要把对象语言的存在量词和 Lean 的存在量词混在一起。</strong>
+          <code>Formula.existsE 3 φ</code> 是对象语言公式；
+          <code>∃ k : Nat, ...</code> 是 Lean 元语言命题。
+        </div>
+
+        <div class="note warn">
+          <strong>题 3 不能把 <code>&lt;</code> 当成对象语言基本符号。</strong>
+          你要把 <code>1 &lt; v₁</code> 替换成 <code>∃ v₂, 1 + S v₂ = v₁</code>。
+        </div>
+
+        <div class="note warn">
+          <strong>题 5 的项对不是直接的整数。</strong>
+          <code>(t,u)</code> 只是代表元；真正的整数类型是把等价代表元商掉之后的
+          <code>TermIntAt σ</code>。
+        </div>
+
+        <h3>最后用一句话记住</h3>
+        <p>
+          前四题是在说“哪些自然数关系能被对象语言公式描述”；后两题是在练
+          “如何用等价关系和商类型把代表元变成真正的数学对象”。
+        </p>
+      </section>
+
+      <footer>
+        文件位置：MathematicalLogic/hw11/hw_11_explained.html
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
