@@ -375,7 +375,7 @@ def TermIntAt (σ : Nat → Nat) : Type :=
 请定义分母非零的整数对、其等价关系、对应的 `Setoid` 和商类型。
 -/
 
-def IntRatPair : Type := {p : Nat × Nat // p.2 ≠ 0}
+def IntRatPair : Type := {p : Int × Int // p.2 ≠ 0}
 
 def IntRatRel (p q : IntRatPair) : Prop :=
   p.1.1 * q.1.2 = q.1.1 * p.1.2
@@ -393,7 +393,7 @@ theorem IntRatRel_equiv : Equivalence IntRatRel := by
     rcases y with ⟨⟨y₁, y₂⟩, hy₂⟩
     rcases z with ⟨⟨z₁, z₂⟩, hz₂⟩
     simp [IntRatRel] at hxy hyz
-    apply Nat.mul_right_cancel (Nat.pos_of_ne_zero hy₂)
+    apply mul_right_cancel₀ hy₂
     calc
       x₁ * z₂ * y₂ = x₁ * y₂ * z₂ := by ring
       _ = y₁ * x₂ * z₂ := by rw [hxy]
@@ -423,26 +423,58 @@ def IntRat : Type :=
 6. 定义有理数类型 `TermRatAt σ := Quotient (TermRatSetoidAt σ)`。
 -/
 
-def termIntValRawAt (σ : Nat → Nat) (p : Term × Term) : Int := sorry
+def termIntValRawAt (σ : Nat → Nat) (p : Term × Term) : Int := Int.ofNat (Term.eval p.1 σ) - Int.ofNat (Term.eval p.2 σ)
 
 theorem termIntValRawAt_respects (σ : Nat → Nat) {p q : Term × Term}
     (h : TermIntRelAt σ p q) :
     termIntValRawAt σ p = termIntValRawAt σ q := by
-  sorry
+  unfold termIntValRawAt
+  unfold TermIntRelAt at h
+  simp
+  omega
 
-def termIntValAt (σ : Nat → Nat) : TermIntAt σ → Int := sorry
+def termIntValAt (σ : Nat → Nat) : TermIntAt σ → Int :=
+  Quotient.lift (termIntValRawAt σ) (
+    by
+    intro a b h
+    unfold termIntValRawAt
+    simp
+    exact termIntValRawAt_respects σ h
+  )
 
-def TermRatPairAt (σ : Nat → Nat) : Type := sorry
+def TermRatPairAt (σ : Nat → Nat) : Type := {p : TermIntAt σ × TermIntAt σ // termIntValAt σ p.2 ≠ 0}
 
-def TermRatRelAt (σ : Nat → Nat) (p q : TermRatPairAt σ) : Prop := sorry
+def TermRatRelAt (σ : Nat → Nat) (p q : TermRatPairAt σ) : Prop :=
+  termIntValAt σ p.1.1 * termIntValAt σ q.1.2 = termIntValAt σ q.1.1 * termIntValAt σ p.1.2
 
 theorem TermRatRelAt_equiv (σ : Nat → Nat) :
     Equivalence (TermRatRelAt σ) := by
-  sorry
+  constructor
+  · intro x
+    unfold TermRatRelAt
+    simp
+  · intro x y h
+    unfold TermRatRelAt
+    unfold TermRatRelAt at h
+    simp
+    omega
+  · rintro ⟨⟨a, b⟩, hb⟩ ⟨⟨c, d⟩, hd⟩ ⟨⟨e, f⟩, hf⟩ hxy hyz
+    dsimp [TermRatRelAt] at hxy hyz ⊢
+    apply mul_right_cancel₀ hd
+    calc
+      termIntValAt σ a * termIntValAt σ f * termIntValAt σ d
+          = termIntValAt σ a * termIntValAt σ d * termIntValAt σ f := by ring
+      _ = termIntValAt σ c * termIntValAt σ b * termIntValAt σ f := by rw [hxy]
+      _ = termIntValAt σ c * termIntValAt σ f * termIntValAt σ b := by ring
+      _ = termIntValAt σ e * termIntValAt σ d * termIntValAt σ b := by rw [hyz]
+      _ = termIntValAt σ e * termIntValAt σ b * termIntValAt σ d := by ring
 
-def TermRatSetoidAt (σ : Nat → Nat) : Setoid (TermRatPairAt σ) := sorry
+def TermRatSetoidAt (σ : Nat → Nat) : Setoid (TermRatPairAt σ) where
+  r := TermRatRelAt σ
+  iseqv := TermRatRelAt_equiv σ
 
-def TermRatAt (σ : Nat → Nat) : Type := sorry
+def TermRatAt (σ : Nat → Nat) : Type :=
+  Quotient (TermRatSetoidAt σ)
 
 end
 
